@@ -11,6 +11,9 @@
  *     WAITING  --[Call In]-->  CALLED  --[Mark Done]-->  DONE
  *
  * Finished patients show in the "Finished Visits" list until staff clear it.
+ *
+ * The Email Log card at the bottom lists the pretend check-in confirmation
+ * emails sent to patients (see SIMULATED EMAIL LOG at the end of this file).
  */
 
 /**
@@ -302,6 +305,7 @@ function renderAdminView() {
   renderDuplicateAlert();
   renderAuditLog();
   renderPatientMessageInbox();
+  renderEmailLog();
 
   // --- Today's Key Metrics Dashboard -----------------------------------
   renderKeyMetrics(allPatients);
@@ -533,7 +537,12 @@ function buildPatientRow(patient, position) {
     ? '<span class="consent-tag consent-yes">🔔 Push: Yes</span>'
     : '<span class="consent-tag consent-no">🔔 Push: No</span>';
 
-  const consentBadges = `${smsBadge} · ${pushBadge}`;
+  // Email agreement (patientHasEmailConsent is in js/email-alerts.js).
+  const emailBadge = patientHasEmailConsent(patient)
+    ? '<span class="consent-tag consent-yes">✉️ Email: Yes</span>'
+    : '<span class="consent-tag consent-no">✉️ Email: No</span>';
+
+  const consentBadges = `${smsBadge} · ${pushBadge} · ${emailBadge}`;
 
   const allergiesRaw = (patient.allergies || '').trim();
   const hasFlaggedAllergies = allergiesRaw.length > 0 && !['none', 'no', 'n/a', 'nkda', 'none known'].includes(allergiesRaw.toLowerCase());
@@ -1417,7 +1426,8 @@ function updateMergeComparison() {
 
     const consentText = [
       patient.smsConsent ? 'SMS: Yes' : 'SMS: No',
-      patient.pushConsent ? 'Push: Yes' : 'Push: No'
+      patient.pushConsent ? 'Push: Yes' : 'Push: No',
+      patientHasEmailConsent(patient) ? 'Email: Yes' : 'Email: No'
     ].join(' · ');
 
     return `
@@ -1490,6 +1500,8 @@ function updateMergeComparison() {
 
     const smsCombined = Boolean(primary.smsConsent || secondary.smsConsent || primary.messagingConsent || secondary.messagingConsent);
     const pushCombined = Boolean(primary.pushConsent || secondary.pushConsent || primary.messagingConsent || secondary.messagingConsent);
+    // Matches mergePatients() in js/storage.js: email stays on if either record agreed to it.
+    const emailCombined = patientHasEmailConsent(primary) || patientHasEmailConsent(secondary);
     const urgentCombined = Boolean(primary.isUrgent || secondary.isUrgent);
 
     let reasonCombined = primary.reason;
@@ -1506,7 +1518,7 @@ function updateMergeComparison() {
         <ul class="merge-outcome-list">
           <li><strong>Retained Ticket:</strong> ${escapeHTML(primary.ticketNumber)} for ${escapeHTML(primary.name)}</li>
           <li><strong>Consolidated Allergies:</strong> ${escapeHTML(combinedAllergies)}</li>
-          <li><strong>Communication Preferences:</strong> SMS: ${smsCombined ? 'Opted In' : 'No'}, Push: ${pushCombined ? 'Opted In' : 'No'}</li>
+          <li><strong>Communication Preferences:</strong> SMS: ${smsCombined ? 'Opted In' : 'No'}, Push: ${pushCombined ? 'Opted In' : 'No'}, Email: ${emailCombined ? 'Opted In' : 'No'}</li>
           ${urgentCombined ? '<li><strong>Priority:</strong> 🚨 Marked Urgent</li>' : ''}
           <li><strong>Consolidated Reason:</strong> ${escapeHTML(reasonCombined)}</li>
           <li><strong>Data Cleanup:</strong> Record ${escapeHTML(secondary.ticketNumber)} will be permanently removed, and its history linked to ${escapeHTML(primary.ticketNumber)}.</li>
@@ -1574,4 +1586,65 @@ function handleExecuteMerge() {
   closeMergeModal();
   renderAdminView();
   alert(`Successfully merged duplicate patient records into #${merged.ticketNumber} (${merged.name}).`);
+}
+
+/* ---------------------------------------------------------------------------
+ * SIMULATED EMAIL LOG
+ * Lists every pretend email the clinic "sent" (newest first), so staff can
+ * check that a patient got their check-in confirmation. Emails are "sent" by
+ * js/email-alerts.js and saved by js/storage.js.
+ * HTML: <section id="admin-email-log-card"> in index.html
+ * Styles: the "SIMULATED EMAIL LOG" section of css/admin.css
+ * ------------------------------------------------------------------------- */
+
+/**
+ * Draws the Email Log card from saved emails.
+ *
+ * @returns {void}
+ */
+function renderEmailLog() {
+  const list = document.getElementById('admin-email-log-list');
+  const count = document.getElementById('admin-email-log-count');
+  if (!list || !count) return;
+
+  // Newest first, like an email "Sent" folder.
+  const emails = getAllEmailMessages().sort((firstEmail, secondEmail) => secondEmail.sentAt - firstEmail.sentAt);
+  count.textContent = `${emails.length} email${emails.length === 1 ? '' : 's'}`;
+
+  // This view redraws every 30 seconds. Only rebuild the list when an email
+  // was added or removed, so a "View email" section staff opened stays open.
+  const listKey = emails.map((email) => email.id).join(',');
+  if (list.dataset.shownKey === listKey && list.innerHTML) return;
+  list.dataset.shownKey = listKey;
+
+  if (emails.length === 0) {
+    list.innerHTML = '<p class="empty-msg">No emails sent yet. Patients who agree to email at check-in get a confirmation here.</p>';
+    return;
+  }
+
+  // REMEMBER: wrap every patient-entered value in escapeHTML(...).
+  // <details> is a built-in show/hide box: click "View email" to open it.
+  list.innerHTML = emails.map((email) => `
+    <article class="email-log-row">
+      <div class="email-log-summary">
+        <div class="email-log-main">
+          <strong>${escapeHTML(email.subject)}</strong>
+          <span>To: ${escapeHTML(email.to)} · ${escapeHTML(email.patientName)} (${escapeHTML(email.ticketNumber)})</span>
+        </div>
+        <div class="email-log-meta">
+          <time datetime="${escapeHTML(new Date(email.sentAt).toISOString())}">${escapeHTML(new Date(email.sentAt).toLocaleString())}</time>
+          <span>Sent (simulated)</span>
+        </div>
+      </div>
+      <details class="email-log-details">
+        <summary>View email</summary>
+        <div class="email-log-message">
+          <p><strong>From:</strong> ${escapeHTML(EMAIL_FROM_ADDRESS)}</p>
+          <p><strong>To:</strong> ${escapeHTML(email.to)}</p>
+          <p><strong>Subject:</strong> ${escapeHTML(email.subject)}</p>
+          <p class="email-log-body">${escapeHTML(email.body)}</p>
+        </div>
+      </details>
+    </article>
+  `).join('');
 }

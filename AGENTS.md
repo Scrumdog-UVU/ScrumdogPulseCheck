@@ -52,6 +52,7 @@ js/
   storage.js                The ONLY file that touches localStorage. Data model lives here.
   queue.js                  Queue rules: ordering and wait-time math. No page changes.
   sms-alerts.js             Pretend SMS texts: decides when to "text" a patient. No page changes.
+  email-alerts.js           Pretend emails: the check-in confirmation email. No page changes.
   views/
     new-patient.js          New Patient view logic.
     patient-status.js       My Status view logic.
@@ -69,7 +70,7 @@ mostly be touching `js/views/admin.js`, `css/admin.css`, and the
 ### Script load order matters
 
 The `<script>` tags at the bottom of `index.html` load in this order:
-`helpers.js` → `storage.js` → `queue.js` → `sms-alerts.js` → `views/*.js` → `app.js`.
+`helpers.js` → `storage.js` → `queue.js` → `sms-alerts.js` → `email-alerts.js` → `views/*.js` → `app.js`.
 Files can only use functions from files loaded before them (or at click-time,
 after everything has loaded). Keep `app.js` last. Do **not** switch to
 ES modules (`import`/`export`, `type="module"`); they don't work from `file://`.
@@ -157,12 +158,14 @@ Each patient looks like this (the source of truth is the comment at the top of
 | `name` | `"Jane Doe"` | |
 | `dob` | `"1990-05-15"` | Date of birth (`YYYY-MM-DD`). |
 | `phone` | `"(555) 123-4567"` | |
+| `email` | `"jane@example.com"` | Optional (defaults to `""`). Required on the form only if the patient agrees to email. |
 | `reason` | `"Routine Checkup"` | Matches an `<option>` in the check-in form. |
 | `visitType` | `"walk-in"` | `VISIT_TYPE.WALK_IN` or `VISIT_TYPE.APPOINTMENT`. |
 | `appointmentTime` | `"14:30"` or `null` | 24-hour `HH:MM`. Only for appointments. |
 | `smsConsent` | `false` | `true` if patient consented to receive SMS updates. Default `false`. |
 | `pushConsent` | `false` | `true` if patient consented to receive push notifications. Default `false`. |
 | `messagingConsent` | `false` | Legacy consent flag (`true` if SMS or push opted in). Kept for backward compatibility. |
+| `emailConsent` | `false` | `true` if patient agreed to a check-in confirmation email. Older records without it count as `false`. |
 | `allergies` | `"Penicillin, Latex"` | Known / flagged allergies (defaults to `""` if none). |
 | `isUrgent` | `false` | `true` if nurse/staff flagged patient as urgent to skip queue. |
 | `checkedInAt` | `1695400000000` | `Date.now()` at check-in. |

@@ -24,6 +24,10 @@
  * shows the texts the clinic "sent" them, such as "Your turn is coming up!"
  * (see the SIMULATED SMS TEXT MESSAGES section at the bottom of this file,
  * and js/sms-alerts.js for when texts are sent).
+ *
+ * EMAIL CONFIRMATION: the ticket's "Email Confirmation" line says whether a
+ * check-in confirmation email was "sent", and to which address
+ * (js/email-alerts.js sends it at check-in).
  */
 
 /**
@@ -165,6 +169,18 @@ function fillTicket(patient) {
   document.getElementById('status-push-consent').textContent = hasPushConsent
     ? 'Opted in (Push enabled)'
     : 'Opted out (No Push)';
+
+  // Email confirmation: where and when it was "sent", if it was.
+  // (getCheckInConfirmationEmail is in js/email-alerts.js.)
+  const confirmationEmail = getCheckInConfirmationEmail(patient.id);
+  const emailLine = document.getElementById('status-email-confirmation');
+  if (confirmationEmail) {
+    emailLine.textContent = `Sent to ${confirmationEmail.to} at ${formatClockTime(confirmationEmail.sentAt)}`;
+  } else if (patientHasEmailConsent(patient)) {
+    emailLine.textContent = `Opted in (${patient.email})`;
+  } else {
+    emailLine.textContent = 'Opted out (No email)';
+  }
 
   // The parts below change depending on the patient's status.
   const badge = document.getElementById('status-badge');
