@@ -10,6 +10,8 @@
  *   2. We save them as a new patient (addPatient in js/storage.js).
  *   3. We "log them in" (setCurrentPatientId) and show the check-in
  *      confirmation with their ticket and a button to open My Status.
+ *   4. If they gave an email address AND ticked the email agreement box, we
+ *      "send" them a confirmation email (see js/email-alerts.js).
  *
  * Every view file has the same two functions (see AGENTS.md):
  *   initNewPatientView()   - runs ONCE when the page loads; connects buttons.
@@ -43,6 +45,10 @@ function initNewPatientView() {
   // Show or hide the "Appointment Time" box when the patient changes
   // their answer to "Do you have a scheduled appointment?"
   visitTypeSelect.addEventListener('change', updateAppointmentTimeRow);
+
+  // Make the email address required only while the patient has ticked
+  // "email me a confirmation".
+  document.getElementById('patient-email-consent').addEventListener('change', updateEmailRequirement);
 
   // Handle the "Check In" button.
   form.addEventListener('submit', (event) => {
@@ -88,26 +94,36 @@ function handleCheckIn() {
     name: document.getElementById('patient-name').value.trim(),
     dob: document.getElementById('patient-dob').value,
     phone: document.getElementById('patient-phone').value.trim(),
+    email: document.getElementById('patient-email').value.trim(),
     reason: document.getElementById('visit-reason').value,
     allergies: document.getElementById('patient-allergies').value.trim(),
     visitType: document.getElementById('visit-type').value,
     appointmentTime: document.getElementById('appointment-time').value,
     smsConsent: document.getElementById('patient-sms-consent').checked,
-    pushConsent: document.getElementById('patient-push-consent').checked
+    pushConsent: document.getElementById('patient-push-consent').checked,
+    emailConsent: document.getElementById('patient-email-consent').checked
   };
 
   // The browser already blocks empty "required" fields, but a name of only
   // spaces would get through, so double-check here.
   if (!details.name || !details.dob || !details.phone || !details.reason) return;
 
+  // Same for email: agreeing to an email confirmation needs an address.
+  if (details.emailConsent && !details.email) return;
+
   // Save the patient and remember them as the "logged in" patient.
   const newPatient = addPatient(details);
   setCurrentPatientId(newPatient.id);
+
+  // Email them a confirmation if they agreed to it. Patients who didn't
+  // tick the email box are skipped. (See js/email-alerts.js.)
+  sendCheckInConfirmationEmail(newPatient);
 
   // Clear the form so the next patient starts fresh.
   form.reset();
   setDobPickerDate(DEFAULT_DOB_YEAR, DEFAULT_DOB_MONTH, DEFAULT_DOB_DAY);
   updateAppointmentTimeRow();
+  updateEmailRequirement();
 
   // Show the confirmation for the exact patient this form just saved.
   showView('check-in-confirmation', newPatient.id);
@@ -273,6 +289,8 @@ function applyQrCheckInData(rawValue) {
   document.getElementById('patient-privacy-consent').checked = false;
   document.getElementById('patient-sms-consent').checked = false;
   document.getElementById('patient-push-consent').checked = false;
+  document.getElementById('patient-email-consent').checked = false;
+  updateEmailRequirement();
   return true;
 }
 
@@ -322,6 +340,16 @@ function updateAppointmentTimeRow() {
   timeInput.required = hasAppointment;
 
   if (!hasAppointment) timeInput.value = '';
+}
+
+/**
+ * Makes the email address required only while the patient has ticked the
+ * "email me a confirmation" box. Otherwise the email address is optional.
+ * (The browser then won't let them check in with the box ticked and no email.)
+ */
+function updateEmailRequirement() {
+  const wantsEmail = document.getElementById('patient-email-consent').checked;
+  document.getElementById('patient-email').required = wantsEmail;
 }
 
 /* ---------------------------------------------------------------------------

@@ -90,3 +90,61 @@
   /* The darker brand blue keeps the white text readable in both themes. */
   background-color: var(--accent-navy);
 }
+
+/* ---- "CONFIRMATION EMAIL SENT" NOTE ----
+   Shown under the ticket when a confirmation email was "sent".
+   Filled in by fillEmailSentNotice() in js/views/check-in-confirmation.js. */
+.check-in-confirmation-email {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--card-border);
+  /* A teal stripe on the left marks this as a notification. */
+  border-left: 4px solid var(--accent-teal);
+  border-radius: var(--radius);
+  background-color: var(--input-bg);
+  text-align: left;
+  overflow-wrap: anywhere;        /* long email addresses wrap instead of overflowing */
+  animation: check-in-confirmation-email-pop 0.35s ease-out;
+}
+
+.check-in-confirmation-email-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  margin-top: 0.1rem;
+  color: var(--accent-teal);
+}
+
+.check-in-confirmation-email-title {
+  font-weight: 700;
+}
+
+.check-in-confirmation-email-text,
+.check-in-confirmation-email-note {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.check-in-confirmation-email-text strong {
+  color: var(--text-primary);
+}
+
+.check-in-confirmation-email-note {
+  font-size: 0.8rem;
+}
+
+/* The note "pops" in, like a new notification arriving. */
+@keyframes check-in-confirmation-email-pop {
+  from { transform: scale(0.95); opacity: 0; }
+  to   { transform: scale(1);    opacity: 1; }
+}
+
+/* People who turn on "reduce motion" get the note without the pop. */
+@media (prefers-reduced-motion: reduce) {
+  .check-in-confirmation-email {
+    animation: none;
+  }
+}

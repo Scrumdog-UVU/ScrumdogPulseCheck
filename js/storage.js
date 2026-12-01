@@ -21,13 +21,15 @@
  *     name:            "Jane Doe"
  *     dob:             "1990-05-15"           // date of birth (YYYY-MM-DD)
  *     phone:           "(555) 123-4567"
+ *     email:           "jane@example.com"     // optional email address (defaults to "")
  *     reason:          "Routine Checkup"      // one of the <option>s in index.html
  *     visitType:       "walk-in"              // VISIT_TYPE.WALK_IN or VISIT_TYPE.APPOINTMENT
  *     appointmentTime: "14:30" or null        // only set for appointments (24-hour "HH:MM")
  *     smsConsent:      false                  // true if patient consented to receive SMS updates
  *     pushConsent:     false                  // true if patient consented to receive push notifications
  *     messagingConsent: false                 // legacy consent flag kept for backward compatibility
- *     allergies:       "Penicillin"           // known/flagged allergies (optional string, defaults to "")
+ *     emailConsent:    false                  // true if patient agreed to receive a check-in confirmation email
+ *     allergies:      "Penicillin"           // known/flagged allergies (optional string, defaults to "")
  *     isUrgent:        false                  // true if nurse/staff flagged patient as urgent to skip queue
  *     checkedInAt:     1695400000000          // Date.now() when they checked in
  *     calledAt:        1695400600000 or null  // Date.now() when called to desk
@@ -59,6 +61,7 @@ const STORAGE_KEYS = {
   DISMISSED_TURN_ALERTS: 'pulsecheck_dismissed_turn_alerts', // patient ids that closed their "It's your turn" alert
   SMS_MESSAGES: 'pulsecheck_sms_messages',         // pretend text messages "sent" to patients (js/sms-alerts.js)
   PATIENT_MESSAGES: 'pulsecheck_patient_messages', // messages patients send to front-desk staff in this demo
+  EMAIL_MESSAGES: 'pulsecheck_email_messages',     // pretend emails "sent" to patients (js/email-alerts.js)
   AUDIT_EVENTS: 'pulsecheck_audit_events'          // simulated audit events for this browser demo
 };
 
@@ -252,7 +255,8 @@ function getPatientById(patientId) {
  * The record starts in the WAITING status.
  *
  * @param {Object} details - What the patient entered on the check-in form:
- *   { name, dob, phone, reason, visitType, appointmentTime, smsConsent, pushConsent, messagingConsent }
+ *   { name, dob, phone, email, reason, visitType, appointmentTime, smsConsent, pushConsent,
+ *     messagingConsent, emailConsent }
  * @returns {Object} The complete new patient record (including its new id).
  */
 function addPatient(details) {
@@ -274,12 +278,15 @@ function addPatient(details) {
     name: details.name,
     dob: details.dob || null,
     phone: details.phone,
+    email: details.email ? details.email.trim() : '',
     reason: details.reason,
     visitType: details.visitType,
     appointmentTime: details.visitType === VISIT_TYPE.APPOINTMENT ? details.appointmentTime : null,
     smsConsent: smsConsent,
     pushConsent: pushConsent,
     messagingConsent: smsConsent || pushConsent,
+    // Email consent only counts if there is an address to send to.
+    emailConsent: Boolean(details.emailConsent && details.email),
     allergies: details.allergies ? details.allergies.trim() : '',
     isUrgent: Boolean(details.isUrgent),
     checkedInAt: now,
@@ -451,6 +458,15 @@ function mergePatients(primaryPatientId, secondaryPatientId) {
   const mergedSmsConsent = Boolean(primary.smsConsent || secondary.smsConsent || primary.messagingConsent || secondary.messagingConsent);
   const mergedPushConsent = Boolean(primary.pushConsent || secondary.pushConsent || primary.messagingConsent || secondary.messagingConsent);
 
+  // 2b. Consolidate email. Prefer the address the patient agreed to receive
+  //     email at, so we never email an address nobody agreed to.
+  let emailSource = primary.email ? primary : secondary;
+  if (!primary.emailConsent && secondary.emailConsent) {
+    emailSource = secondary;
+  }
+  const mergedEmail = emailSource.email || '';
+  const mergedEmailConsent = Boolean(emailSource.emailConsent && emailSource.email);
+
   // 3. Consolidate urgent flag
   const mergedIsUrgent = Boolean(primary.isUrgent || secondary.isUrgent);
 
@@ -489,6 +505,8 @@ function mergePatients(primaryPatientId, secondaryPatientId) {
     smsConsent: mergedSmsConsent,
     pushConsent: mergedPushConsent,
     messagingConsent: mergedSmsConsent || mergedPushConsent,
+    email: mergedEmail,
+    emailConsent: mergedEmailConsent,
     allergies: mergedAllergies,
     isUrgent: mergedIsUrgent,
     checkedInAt: mergedCheckedInAt
@@ -510,6 +528,16 @@ function mergePatients(primaryPatientId, secondaryPatientId) {
     return msg;
   });
   localStorage.setItem(STORAGE_KEYS.SMS_MESSAGES, JSON.stringify(allSms));
+
+  // 10b. Re-assign emails from secondary patient to primary patient. The
+  //      email log keeps the name and ticket the email was sent with.
+  const allEmails = getAllEmailMessages().map((email) => {
+    if (email.patientId === secondaryPatientId) {
+      return { ...email, patientId: primaryPatientId };
+    }
+    return email;
+  });
+  localStorage.setItem(STORAGE_KEYS.EMAIL_MESSAGES, JSON.stringify(allEmails));
 
   // 11. Re-assign surveys from secondary patient to primary patient
   const allSurveys = getAllSurveys().map((survey) => {
@@ -1041,6 +1069,94 @@ function addSmsMessage(details) {
   localStorage.setItem(STORAGE_KEYS.SMS_MESSAGES, JSON.stringify(messages));
 
   return newMessage;
+}
+
+/* ---------------------------------------------------------------------------
+ * SIMULATED EMAILS - "Your check-in is confirmed"
+ * The emails the clinic has "sent" to patients. This demo can't send real
+ * email, so js/email-alerts.js saves them here instead. The check-in
+ * confirmation screen says an email was sent, and the Staff View lists every
+ * email in its Email Log. Each saved email looks like this:
+ *
+ *   {
+ *     id:           "1695400000000-ab12"    // unique id, never shown to users
+ *     patientId:    "1695300000000-cd34"    // which patient it was sent to
+ *     patientName:  "Jane Doe"              // shown only in the staff Email Log
+ *     ticketNumber: "T-123"                 // the patient's ticket when it was sent
+ *     to:           "jane@example.com"      // the address it "went" to
+ *     emailType:    "check-in-confirmation" // one of EMAIL_TYPE in js/email-alerts.js
+ *     subject:      "PulseCheck check-in confirmed - Ticket T-123"
+ *     body:         "Hello, ..."            // plain text, line breaks included
+ *     sentAt:       1695400600000           // Date.now() when it was "sent"
+ *   }
+ * ------------------------------------------------------------------------- */
+
+/**
+ * Loads every saved email, oldest first.
+ *
+ * @returns {Array<Object>} Email records. Empty list if none.
+ */
+function getAllEmailMessages() {
+  const savedText = localStorage.getItem(STORAGE_KEYS.EMAIL_MESSAGES);
+  if (!savedText) return [];
+
+  try {
+    const emails = JSON.parse(savedText);
+    return Array.isArray(emails) ? emails : [];
+  } catch (error) {
+    console.error('Saved email data was unreadable, starting fresh.', error);
+    return [];
+  }
+}
+
+/**
+ * Loads the emails sent to one patient, oldest first.
+ *
+ * @param {string} patientId
+ * @returns {Array<Object>} That patient's email records.
+ */
+function getEmailMessagesForPatient(patientId) {
+  return getAllEmailMessages().filter((email) => email.patientId === patientId);
+}
+
+/**
+ * Checks whether a patient has already been sent a certain kind of email,
+ * so the same email is never sent twice.
+ *
+ * @param {string} patientId
+ * @param {string} emailType - One of EMAIL_TYPE in js/email-alerts.js.
+ * @returns {boolean} True if that email was already sent.
+ */
+function hasSentEmailMessage(patientId, emailType) {
+  return getEmailMessagesForPatient(patientId).some((email) => email.emailType === emailType);
+}
+
+/**
+ * Saves a new email and returns it.
+ *
+ * @param {Object} details - { patientId, patientName, ticketNumber, to, emailType, subject, body }
+ * @returns {Object} The complete saved email record.
+ */
+function addEmailMessage(details) {
+  const now = Date.now();
+
+  const newEmail = {
+    id: `${now}-${Math.random().toString(36).slice(2, 6)}`,
+    patientId: details.patientId,
+    patientName: details.patientName,
+    ticketNumber: details.ticketNumber,
+    to: details.to,
+    emailType: details.emailType,
+    subject: details.subject,
+    body: details.body,
+    sentAt: now
+  };
+
+  const emails = getAllEmailMessages();
+  emails.push(newEmail);
+  localStorage.setItem(STORAGE_KEYS.EMAIL_MESSAGES, JSON.stringify(emails));
+
+  return newEmail;
 }
 
 /* ---------------------------------------------------------------------------

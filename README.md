@@ -32,6 +32,11 @@ corner link then reads **Patient View** and takes you back to check-in.
    The QR data is readable text, and this browser-only demo is not for real
    patient information. The patient must agree to the privacy summary and make
    their own optional message-consent choices after scanning.
+   To get an **email confirmation**, enter an email address and tick the
+   email agreement box. The confirmation screen then says
+   "Confirmation email sent" with the address. Patients who don't tick the
+   box are not emailed. This demo doesn't send real email; it saves a copy
+   in the browser instead.
 2. **My Status**: see your ticket, place in line, and estimated wait. Use the
    "Viewing as patient" drop-down to switch between checked-in patients.
    If the patient ticked the notifications box when checking in, a pretend
@@ -43,7 +48,8 @@ corner link then reads **Patient View** and takes you back to check-in.
    Use **Check In a Patient by Phone** to enter details for a patient who calls
    ahead; they are added to the appropriate waiting queue with message
    notifications off. **Call In** a patient, then **Mark Done** when their
-   visit is over.
+   visit is over. The **Email Log (Demo)** card at the bottom lists every
+   confirmation email sent. Select **View email** to read one.
 4. **Dashboard**: a live, read-only overview for front-desk staff. It shows
    who has been called in, both queues in order, and how long each patient
    has been waiting. Open it in a second browser tab and it updates the

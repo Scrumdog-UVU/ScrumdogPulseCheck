@@ -1059,3 +1059,94 @@
 [data-low-vision] #view-admin {
   overflow-x: auto;
 }
+
+/* ---------------------------------------------------------------------------
+ * SIMULATED EMAIL LOG
+ * The "Email Log (Demo)" card at the bottom of the Staff View. Filled in by
+ * renderEmailLog() in js/views/admin.js.
+ * ------------------------------------------------------------------------- */
+.email-log-card {
+  margin-top: 1.5rem;
+  padding: 1.25rem 1.5rem;
+}
+
+/* Title on the left, "3 emails" count on the right. */
+.email-log-heading,
+.email-log-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+/* Long lists scroll inside the card instead of stretching the page. */
+.email-log-list {
+  max-height: 480px;
+  overflow-y: auto;
+  border-top: 1px solid var(--card-border);
+}
+
+/* One sent email. */
+.email-log-row {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--card-border);
+}
+
+.email-log-main,
+.email-log-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;                   /* lets long email addresses wrap */
+  overflow-wrap: anywhere;
+}
+
+.email-log-main span,
+.email-log-meta {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.email-log-meta {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+/* The "View email" show/hide link. */
+.email-log-details summary {
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--accent-color);
+  cursor: pointer;
+}
+
+/* The email itself, shown when "View email" is opened. */
+.email-log-message {
+  margin-top: 0.5rem;
+  padding: 0.75rem 1rem;
+  background-color: var(--input-bg);
+  border: 1px solid var(--card-border);
+  border-left: 3px solid var(--accent-teal);
+  border-radius: 8px;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+/* pre-wrap keeps the line breaks the email was written with. */
+.email-log-body {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--card-border);
+  white-space: pre-wrap;
+}
+
+@media (max-width: 600px) {
+  .email-log-heading,
+  .email-log-summary {
+    flex-direction: column;
+  }
+
+  .email-log-meta {
+    text-align: left;
+  }
+}

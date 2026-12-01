@@ -4,6 +4,10 @@
  * =============================================================================
  * HTML: <section id="view-check-in-confirmation"> in index.html.
  * Styles: css/check-in-confirmation.css.
+ *
+ * EMAIL CONFIRMATION: if the patient agreed to email at check-in, this screen
+ * also says "Confirmation email sent" and names the address. The email
+ * itself is "sent" by js/email-alerts.js; this file only shows the note.
  */
 
 // Remember which check-in opened this screen in this tab.
@@ -40,6 +44,25 @@ function renderCheckInConfirmationView(checkedInPatientId = confirmedPatientId) 
   const canViewStatus = isViewAllowed('patient-status');
   document.getElementById('check-in-confirmation-status-hint').hidden = !canViewStatus;
   document.getElementById('check-in-confirmation-status-button').hidden = !canViewStatus;
+
+  fillEmailSentNotice(patient);
+}
+
+/**
+ * Shows the "Confirmation email sent" note, but only if an email was really
+ * "sent" to this patient. Patients who didn't agree to email see nothing.
+ *
+ * @param {Object} patient - The patient who just checked in.
+ * @returns {void}
+ */
+function fillEmailSentNotice(patient) {
+  const notice = document.getElementById('check-in-confirmation-email');
+  const confirmationEmail = getCheckInConfirmationEmail(patient.id); // js/email-alerts.js
+
+  notice.hidden = !confirmationEmail;
+  if (!confirmationEmail) return;
+
+  document.getElementById('check-in-confirmation-email-address').textContent = confirmationEmail.to;
 }
 
 /**

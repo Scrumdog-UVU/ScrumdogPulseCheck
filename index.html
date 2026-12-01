@@ -231,6 +231,14 @@
             <input type="tel" id="patient-phone" placeholder="e.g. (555) 123-4567" required maxlength="20">
           </div>
 
+          <!-- Optional. Becomes required only when the "email me a
+               confirmation" box below is ticked (see updateEmailRequirement()
+               in js/views/new-patient.js). -->
+          <div class="form-row">
+            <label for="patient-email">Email Address (optional)</label>
+            <input type="email" id="patient-email" placeholder="e.g. jane.doe@example.com" maxlength="100" autocomplete="email">
+          </div>
+
           <div class="form-row">
             <label for="visit-reason">Reason for Visit</label>
             <!-- To add a reason, add another <option>. value and text should match. -->
@@ -283,18 +291,18 @@
             </h2>
             <p class="privacy-summary-intro">Please read this before you agree below and choose your message settings.</p>
             <ul class="privacy-summary-list">
-              <li><strong>What we collect:</strong> the details on this form: your name, date of birth, phone number, reason for visit, allergies, and appointment time.</li>
+              <li><strong>What we collect:</strong> the details on this form: your name, date of birth, phone number, email address (if you give one), reason for visit, allergies, and appointment time.</li>
               <li><strong>Why we need it:</strong> to hold your place in line, estimate your wait, and help our staff get ready for your visit.</li>
               <li><strong>Who can see it:</strong> clinic staff only. Other patients never see your name or health details.</li>
-              <li><strong>Messages:</strong> if you opt in, we only contact you about this visit, such as when it's your turn. Notifications show your ticket number, not your name. We never send ads or sell your number.</li>
+              <li><strong>Messages:</strong> if you opt in, we only contact you about this visit, such as a check-in confirmation email or when it's your turn. Notifications and emails show your ticket number, not your name. We never send ads or sell your number or email address.</li>
               <li><strong>Your choice:</strong> messages are optional. You can check in without them, and you can opt out any time by asking the front desk.</li>
             </ul>
             <p class="privacy-summary-footnote">Questions? Ask the front desk for our full privacy policy.</p>
           </div>
 
           <!-- Privacy agreement. "required" means the browser will not let the
-               patient check in until this box is ticked. (The SMS and push
-               boxes below stay optional.) -->
+               patient check in until this box is ticked. (The SMS, push, and
+               email boxes below stay optional.) -->
           <div class="form-row form-row-checkbox">
             <label class="checkbox-label" for="patient-privacy-consent">
               <input type="checkbox" id="patient-privacy-consent" required>
@@ -313,6 +321,16 @@
             <label class="checkbox-label" for="patient-push-consent">
               <input type="checkbox" id="patient-push-consent">
               <span>I consent to receive push notification updates about my visit status from the clinic.</span>
+            </label>
+          </div>
+
+          <!-- Email agreement. Only patients who tick this box get a check-in
+               confirmation email (see js/email-alerts.js). Ticking it makes
+               the Email Address field above required. -->
+          <div class="form-row form-row-checkbox">
+            <label class="checkbox-label" for="patient-email-consent">
+              <input type="checkbox" id="patient-email-consent">
+              <span>I agree to receive an email confirmation of my check-in from the clinic at the email address above.</span>
             </label>
           </div>
 
@@ -357,6 +375,26 @@
             <dt>Your ticket number</dt>
             <dd id="check-in-confirmation-ticket-number"></dd>
           </dl>
+        </div>
+
+        <!-- Pretend email notification: "Confirmation email sent".
+             This demo can't send real emails. If the patient agreed to email
+             at check-in, js/email-alerts.js "sends" (saves) a confirmation
+             email and this note tells them where it went. Patients who did
+             not agree never see it.
+             Filled in by fillEmailSentNotice() in js/views/check-in-confirmation.js.
+             Styles live in: css/check-in-confirmation.css (.check-in-confirmation-email) -->
+        <div id="check-in-confirmation-email" class="check-in-confirmation-email" role="status" hidden>
+          <!-- An envelope icon. aria-hidden: screen readers skip it. -->
+          <svg class="check-in-confirmation-email-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+            <path d="m3 7 9 6 9-6"></path>
+          </svg>
+          <div>
+            <p class="check-in-confirmation-email-title">Confirmation email sent</p>
+            <p class="check-in-confirmation-email-text">We emailed your check-in confirmation to <strong id="check-in-confirmation-email-address"></strong>.</p>
+            <p class="check-in-confirmation-email-note">Demo only: no real email was sent.</p>
+          </div>
         </div>
 
         <button type="button" id="check-in-confirmation-status-button" class="btn btn-primary check-in-confirmation-button">
@@ -438,6 +476,7 @@
             <p><strong>Visit type:</strong> <span id="status-visit-type"></span></p>
             <p><strong>SMS Updates:</strong> <span id="status-sms-consent"></span></p>
             <p><strong>Push Notifications:</strong> <span id="status-push-consent"></span></p>
+            <p><strong>Email Confirmation:</strong> <span id="status-email-confirmation"></span></p>
             <p><strong>Checked in at:</strong> <span id="status-checked-in"></span></p>
           </div>
 
@@ -805,6 +844,21 @@
         <p id="admin-audit-count" class="audit-log-count" aria-live="polite"></p>
         <div id="admin-audit-list" class="audit-log-list" aria-live="polite"></div>
       </section>
+
+      <!-- EMAIL LOG (DEMO): every pretend email the clinic "sent" to patients.
+           No real emails are sent. Emails are "sent" by js/email-alerts.js
+           and listed here by renderEmailLog() in js/views/admin.js.
+           Styles live in: css/admin.css (.email-log-card) -->
+      <section id="admin-email-log-card" class="card email-log-card" aria-labelledby="admin-email-log-title">
+        <div class="email-log-heading">
+          <div>
+            <h2 id="admin-email-log-title" class="queue-title">Email Log (Demo)</h2>
+            <p class="queue-hint">Check-in confirmation emails sent to patients who agreed to email. Demo only: no real emails are sent.</p>
+          </div>
+          <span id="admin-email-log-count" class="analytics-badge" aria-live="polite">0 emails</span>
+        </div>
+        <div id="admin-email-log-list" class="email-log-list"></div>
+      </section>
     </section>
 
     <!-- =================================================================
@@ -1040,6 +1094,7 @@
   <script src="js/storage.js"></script>
   <script src="js/queue.js"></script>
   <script src="js/sms-alerts.js"></script>
+  <script src="js/email-alerts.js"></script>
   <script src="js/views/new-patient.js"></script>
   <script src="js/views/check-in-confirmation.js"></script>
   <script src="js/views/patient-status.js"></script>
