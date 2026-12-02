@@ -109,7 +109,8 @@ function renderSurveysList() {
 
   listContainer.innerHTML = surveys.map((survey) => {
     const stars = '★'.repeat(survey.rating) + '☆'.repeat(5 - survey.rating);
-    const dateText = formatClockTime(survey.createdAt);
+    // Shows the date too for surveys from earlier days (js/helpers.js).
+    const dateText = formatClockTimeWithDate(survey.createdAt);
     const commentsBlock = survey.comments
       ? `<p class="survey-item-comments">"${escapeHTML(survey.comments)}"</p>`
       : '';

@@ -87,6 +87,20 @@ function getKanbanStage(patient) {
   return patient.status === PATIENT_STATUS.CALLED ? 'in-triage' : 'waiting-triage';
 }
 
+/**
+ * Decides whether a patient gets a card on the board. No-shows never do.
+ * Discharged patients only show for the day they left; older finished
+ * visits stay saved for the reports but would pile up here forever.
+ * @param {Object} patient - Saved patient.
+ * @returns {boolean} True if the patient belongs on today's board.
+ */
+function isShownOnKanbanBoard(patient) {
+  const stage = getKanbanStage(patient);
+  if (stage === null) return false;
+  if (stage === 'discharged') return isToday(patient.completedAt || patient.checkedInAt);
+  return true;
+}
+
 /** Updates the same saved patient used by the existing queues and patient view.
  * @param {string} patientId - Patient to move.
  * @param {string} nextStage - Destination column.
@@ -129,7 +143,7 @@ function renderKanbanBoard() {
   if (!board) return;
   const search = (document.getElementById('kanban-search-input').value || '').trim().toLowerCase();
   const patients = getAllPatients().filter((patient) =>
-    getKanbanStage(patient) !== null && matchesSearch(patient, search));
+    isShownOnKanbanBoard(patient) && matchesSearch(patient, search));
   const canMove = hasPermission('canManageQueue');
 
   board.innerHTML = KANBAN_STAGES.map(([stageId, label]) => {
@@ -224,7 +238,7 @@ function initStaffKanbanView() {
  */
 function renderStaffKanbanView() {
   renderKanbanBoard();
-  const total = getAllPatients().filter((patient) => getKanbanStage(patient) !== null).length;
+  const total = getAllPatients().filter(isShownOnKanbanBoard).length;
   document.getElementById('kanban-patient-count').textContent =
     total + (total === 1 ? ' patient' : ' patients') + ' in board';
 }

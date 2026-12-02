@@ -59,6 +59,7 @@ js/
     admin.js                Staff View logic.
     survey.js               Survey view logic.
     check-in-confirmation.js  Check-in confirmation view logic.
+  sample-data.js            Made-up demo data loaded on a browser's first visit. No page changes.
   app.js                    Starts the app and switches views. Loaded last.
 ```
 
@@ -74,6 +75,7 @@ The `<script>` tags at the bottom of `index.html` load in this order:
 Files can only use functions from files loaded before them (or at click-time,
 after everything has loaded). Keep `app.js` last. Do **not** switch to
 ES modules (`import`/`export`, `type="module"`); they don't work from `file://`.
+`sample-data.js` loads just before `app.js`, which runs it on page load.
 
 ---
 
@@ -183,6 +185,12 @@ Queue rules (in `js/queue.js`):
 If you change the shape of a patient record, either keep old records working
 or tell users to click **Reset All Demo Data** in the Staff View, and say so
 in your PR description.
+
+**Sample data:** on a browser's first visit, `js/sample-data.js` fills the
+app with made-up patients, surveys, and messages so every feature can be
+demonstrated without typing. If you add a field or a new kind of saved data,
+add an example there too, so your feature shows up in the demo. The
+**Reset to sample data** link in the page footer loads a fresh copy.
 
 ---
 

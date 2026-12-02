@@ -48,10 +48,16 @@ let patientSessionWasActive = false;
  * START-UP - runs once, as soon as the page has loaded.
  * ------------------------------------------------------------------------- */
 document.addEventListener('DOMContentLoaded', () => {
+  // On a browser's very first visit, fill the app with made-up sample data
+  // so every feature can be shown right away (see js/sample-data.js).
+  // This must run before anything below reads saved data.
+  loadSampleDataOnFirstVisit();
+
   // 0. Initialize the display preferences and the staff role selector.
   initTheme();
   initLowVisionMode();
   initRoleSelector();
+  initSampleDataResetLink();
 
   // 1. Let every view connect its buttons and forms.
   Object.values(VIEWS).forEach((view) => view.init());
@@ -365,4 +371,28 @@ function applyLowVisionMode(enabled) {
   const toggleButton = document.getElementById('low-vision-toggle');
   toggleButton.setAttribute('aria-pressed', String(enabled));
   toggleButton.textContent = `Low Vision Mode: ${enabled ? 'On' : 'Off'}`;
+}
+
+/* ---------------------------------------------------------------------------
+ * RESET TO SAMPLE DATA - the small link at the bottom of every page.
+ * ------------------------------------------------------------------------- */
+
+/**
+ * Connects the footer's "Reset to sample data" link. After the person
+ * confirms, it wipes everything saved in this browser, loads a fresh copy of
+ * the sample data (js/sample-data.js), and reloads the page so every view
+ * starts clean.
+ * @returns {void}
+ */
+function initSampleDataResetLink() {
+  document.getElementById('reset-sample-data-btn').addEventListener('click', () => {
+    const confirmed = confirm(
+      'Clear all data in this browser and reload the sample data? ' +
+      'Anything you have entered will be lost.'
+    );
+    if (!confirmed) return;
+
+    resetToSampleData();
+    window.location.reload();
+  });
 }

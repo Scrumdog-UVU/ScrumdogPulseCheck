@@ -278,7 +278,8 @@ function renderAdminView() {
   const countWithStatus = (status) => allPatients.filter((patient) => patient.status === status).length;
   document.getElementById('admin-count-waiting').textContent = countWithStatus(PATIENT_STATUS.WAITING);
   document.getElementById('admin-count-called').textContent = countWithStatus(PATIENT_STATUS.CALLED);
-  document.getElementById('admin-count-done').textContent = countWithStatus(PATIENT_STATUS.DONE);
+  // "Seen Today" counts only visits finished today (see js/queue.js).
+  document.getElementById('admin-count-done').textContent = countPatientsSeenToday(allPatients);
   document.getElementById('admin-count-noshow').textContent = countWithStatus(PATIENT_STATUS.NO_SHOW);
 
   // --- Search Query ---------------------------------------------------
@@ -403,7 +404,7 @@ function renderPatientMessageInbox() {
     <article class="admin-message-item">
       <div class="admin-message-meta">
         <strong>${escapeHTML(message.patientName)} · ${escapeHTML(message.ticketNumber)}</strong>
-        <time>${escapeHTML(formatClockTime(message.createdAt))}</time>
+        <time>${escapeHTML(formatClockTimeWithDate(message.createdAt))}</time>
       </div>
       <p>${escapeHTML(message.text)}</p>
     </article>
@@ -611,7 +612,7 @@ function buildPatientRow(patient, position) {
         <span class="row-detail">${escapeHTML(patient.reason)}</span>
         ${appointmentLine}
         ${allergyLine}
-        <span class="row-detail">🕒 Checked in ${escapeHTML(formatClockTime(patient.checkedInAt))} · 📞 ${escapeHTML(patient.phone)}${dobLine} · ${consentBadges}</span>
+        <span class="row-detail">🕒 Checked in ${escapeHTML(formatClockTimeWithDate(patient.checkedInAt))} · 📞 ${escapeHTML(patient.phone)}${dobLine} · ${consentBadges}</span>
         ${patient.status === PATIENT_STATUS.CALLED ? '<span class="row-called-note">Called in - on their way</span>' : ''}
         ${patient.status === PATIENT_STATUS.NO_SHOW ? '<span class="row-called-note" style="color: var(--status-no-show);">Flagged as No-Show</span>' : ''}
       </div>
@@ -1466,7 +1467,7 @@ function updateMergeComparison() {
         </div>
         <div class="merge-field-item">
           <span class="merge-field-name">Checked In</span>
-          <span class="merge-field-val">${escapeHTML(formatClockTime(patient.checkedInAt))}</span>
+          <span class="merge-field-val">${escapeHTML(formatClockTimeWithDate(patient.checkedInAt))}</span>
         </div>
       </div>
     `;

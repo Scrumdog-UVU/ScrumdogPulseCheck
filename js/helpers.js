@@ -81,3 +81,37 @@ function formatWaitTime(minutes) {
   if (leftoverMinutes === 0) return `~${hours} hr`;
   return `~${hours} hr ${leftoverMinutes} mins`;
 }
+
+/* ---- DATES: telling today's records apart from older ones ---- */
+
+/**
+ * Checks whether a saved time is from today (by this computer's clock).
+ *
+ * @param {number} milliseconds - A value that came from Date.now().
+ * @returns {boolean} True if it happened today.
+ */
+function isToday(milliseconds) {
+  return new Date(milliseconds).toDateString() === new Date().toDateString();
+}
+
+/**
+ * Like formatClockTime, but adds the date when the time ISN'T today, so an
+ * old record never looks like it happened this afternoon.
+ * Use this for any saved record that can be from an earlier day.
+ *
+ * @param {number} milliseconds - A value that came from Date.now().
+ * @returns {string} e.g. "2:45 PM" (today), "Nov 28, 2:45 PM" (earlier this
+ *   year), or "Dec 14, 2025, 2:45 PM" (a different year).
+ */
+function formatClockTimeWithDate(milliseconds) {
+  if (isToday(milliseconds)) return formatClockTime(milliseconds);
+
+  const date = new Date(milliseconds);
+  const isThisYear = date.getFullYear() === new Date().getFullYear();
+  const dateText = date.toLocaleDateString([], {
+    month: 'short',
+    day: 'numeric',
+    year: isThisYear ? undefined : 'numeric' // only show the year if it's not this year
+  });
+  return `${dateText}, ${formatClockTime(milliseconds)}`;
+}

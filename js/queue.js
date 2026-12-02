@@ -85,3 +85,20 @@ function getQueuePosition(patient) {
 function estimateWaitMinutes(peopleAhead) {
   return Math.max(0, peopleAhead) * MINUTES_PER_PATIENT;
 }
+
+/**
+ * Counts the patients whose visit was finished TODAY. Used for the
+ * "Seen Today" number in the Staff View and on the Dashboard.
+ * (Visits finished on earlier days stay saved for the reports, but they
+ * weren't seen today, so they don't count here.)
+ *
+ * @param {Array<Object>} patients - Patient records.
+ * @returns {number} How many were seen today.
+ */
+function countPatientsSeenToday(patients) {
+  return patients.filter((patient) =>
+    patient.status === PATIENT_STATUS.DONE &&
+    // Very old records may not have completedAt, so fall back to check-in time.
+    isToday(patient.completedAt || patient.checkedInAt)
+  ).length;
+}
