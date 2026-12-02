@@ -110,7 +110,8 @@ function fillDashboardNumbers(allPatients, walkInQueue, now) {
   const countWithStatus = (status) => allPatients.filter((patient) => patient.status === status).length;
   document.getElementById('dashboard-count-waiting').textContent = countWithStatus(PATIENT_STATUS.WAITING);
   document.getElementById('dashboard-count-called').textContent = countWithStatus(PATIENT_STATUS.CALLED);
-  document.getElementById('dashboard-count-done').textContent = countWithStatus(PATIENT_STATUS.DONE);
+  // "Seen Today" counts only visits finished today (see js/queue.js).
+  document.getElementById('dashboard-count-done').textContent = countPatientsSeenToday(allPatients);
 
   // The wait a walk-in would have if they checked in right now. This is the
   // same math the New Patient page uses, so staff tell patients the same

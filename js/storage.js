@@ -58,6 +58,7 @@ const STORAGE_KEYS = {
   THEME: 'pulsecheck_theme',                       // user theme choice: "light" or "dark"
   CURRENT_ROLE: 'pulsecheck_current_role',          // old saved role, removed on reset
   ROLE_PERMISSIONS: 'pulsecheck_role_permissions', // matrix of role-based permissions
+  SAMPLE_DATA_LOADED: 'pulsecheck_sample_data_loaded', // "true" once js/sample-data.js has run in this browser
   DISMISSED_TURN_ALERTS: 'pulsecheck_dismissed_turn_alerts', // patient ids that closed their "It's your turn" alert
   SMS_MESSAGES: 'pulsecheck_sms_messages',         // pretend text messages "sent" to patients (js/sms-alerts.js)
   PATIENT_MESSAGES: 'pulsecheck_patient_messages', // messages patients send to front-desk staff in this demo
@@ -788,6 +789,17 @@ function addSurvey(details) {
   return newSurvey;
 }
 
+/**
+ * Saves the full list of survey responses, replacing what was there.
+ * Most code should use addSurvey instead. (js/sample-data.js uses this to
+ * save surveys with dates in the past, for the satisfaction trend report.)
+ *
+ * @param {Array<Object>} surveys - The complete list to save.
+ */
+function saveAllSurveys(surveys) {
+  localStorage.setItem(STORAGE_KEYS.SURVEYS, JSON.stringify(surveys));
+}
+
 /* ---------------------------------------------------------------------------
  * PATIENT MESSAGES TO FRONT-DESK STAFF
  * This demo saves messages in this browser so the patient and staff views can
@@ -1159,14 +1171,53 @@ function addEmailMessage(details) {
   return newEmail;
 }
 
+/**
+ * Saves the full list of emails, replacing what was there.
+ * Most code should use addEmailMessage instead. (js/sample-data.js uses this
+ * to save emails that were "sent" in the past, at each patient's check-in.)
+ *
+ * @param {Array<Object>} emails - The complete list to save.
+ */
+function saveAllEmailMessages(emails) {
+  localStorage.setItem(STORAGE_KEYS.EMAIL_MESSAGES, JSON.stringify(emails));
+}
+
 /* ---------------------------------------------------------------------------
  * RESET
  * ------------------------------------------------------------------------- */
 
-/** Wipes every piece of PulseCheck data from this browser. */
+/**
+ * Wipes every piece of PulseCheck data from this browser.
+ * One thing is kept: the note that sample data was already loaded. That way
+ * "Reset All Demo Data" in the Staff View leaves the app empty even after a
+ * page reload, instead of the sample data coming back by itself.
+ */
 function clearAllData() {
-  Object.values(STORAGE_KEYS).forEach((key) => localStorage.removeItem(key));
+  Object.values(STORAGE_KEYS)
+    .filter((key) => key !== STORAGE_KEYS.SAMPLE_DATA_LOADED)
+    .forEach((key) => localStorage.removeItem(key));
   clearPatientSessionCookie();
+}
+
+/* ---- SAMPLE DATA: "has this browser been given the sample data yet?" ----
+ * Used by js/sample-data.js so the sample data only loads on the very first
+ * visit, never on top of data someone has entered. */
+
+/**
+ * Checks whether sample data has already been loaded in this browser.
+ *
+ * @returns {boolean} True after the first visit.
+ */
+function hasLoadedSampleData() {
+  return localStorage.getItem(STORAGE_KEYS.SAMPLE_DATA_LOADED) === 'true';
+}
+
+/**
+ * Remembers that this browser has had its first visit, so the sample data
+ * isn't loaded again on the next page load.
+ */
+function markSampleDataLoaded() {
+  localStorage.setItem(STORAGE_KEYS.SAMPLE_DATA_LOADED, 'true');
 }
 
 /* ---- LOW-VISION DISPLAY PREFERENCE ---- */

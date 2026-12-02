@@ -68,6 +68,21 @@ authentication.
 All data is saved only in your browser. Use **Reset All Demo Data** in the
 Staff View to start over.
 
+The first time you open PulseCheck, it fills itself with **made-up sample
+data**, so every feature can be shown without typing anything in. It
+includes:
+
+- a busy queue with urgent, called-in, and waiting patients
+- a duplicate check-in to merge
+- finished visits and survey responses for the reports
+- messages to the front desk
+- check-in confirmation emails in the Staff View's **Email Log**
+- a patient already logged in on **My Status**
+
+Select **Reset to sample data** at the bottom of any page to clear
+everything and load a fresh copy. **Reset All Demo Data** in the Staff View
+still empties the app completely, and it stays empty after a reload.
+
 ## Contributing
 
 Read [AGENTS.md](AGENTS.md) before making changes. It explains where code

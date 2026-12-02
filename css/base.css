@@ -301,6 +301,31 @@ main {
   color: var(--text-secondary);
 }
 
+/* "Reset to sample data" demo helper. Deliberately quiet: small plain text
+   with an underline, no button box, so it doesn't compete with the app.
+   Behavior: initSampleDataResetLink() in js/app.js. */
+.footer-reset-link {
+  background: none;
+  border: none;
+  border-radius: 6px;
+  padding: 0.25rem 0.5rem;
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.footer-reset-link:hover {
+  color: var(--text-primary);
+}
+
+/* In low-vision mode, grow it like the other small text. */
+[data-low-vision] .footer-reset-link {
+  font-size: 1rem;
+}
+
 /* Keep the area link within reach while leaving room for it below the footer. */
 .area-switcher {
   position: sticky;

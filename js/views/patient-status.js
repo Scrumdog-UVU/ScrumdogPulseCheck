@@ -133,7 +133,7 @@ function fillTicket(patient) {
   document.getElementById('status-dob').textContent = patient.dob || 'N/A';
   document.getElementById('status-reason').textContent = patient.reason;
   document.getElementById('status-allergies').textContent = patient.allergies || 'None';
-  document.getElementById('status-checked-in').textContent = formatClockTime(patient.checkedInAt);
+  document.getElementById('status-checked-in').textContent = formatClockTimeWithDate(patient.checkedInAt);
   document.getElementById('status-visit-type').textContent =
     patient.visitType === VISIT_TYPE.APPOINTMENT
       ? `Appointment at ${formatAppointmentTime(patient.appointmentTime)}`
@@ -175,7 +175,7 @@ function fillTicket(patient) {
   const confirmationEmail = getCheckInConfirmationEmail(patient.id);
   const emailLine = document.getElementById('status-email-confirmation');
   if (confirmationEmail) {
-    emailLine.textContent = `Sent to ${confirmationEmail.to} at ${formatClockTime(confirmationEmail.sentAt)}`;
+    emailLine.textContent = `Sent to ${confirmationEmail.to} at ${formatClockTimeWithDate(confirmationEmail.sentAt)}`;
   } else if (patientHasEmailConsent(patient)) {
     emailLine.textContent = `Opted in (${patient.email})`;
   } else {
@@ -315,7 +315,7 @@ function renderPatientMessages(patient) {
   list.innerHTML = messages.map((message) => `
     <article class="patient-message-item">
       <p>${escapeHTML(message.text)}</p>
-      <time>${escapeHTML(formatClockTime(message.createdAt))}</time>
+      <time>${escapeHTML(formatClockTimeWithDate(message.createdAt))}</time>
     </article>
   `).join('');
 }
@@ -470,7 +470,7 @@ function fillSmsInbox(patient) {
   list.innerHTML = messages.map((message) => `
     <li class="sms-bubble">
       <p class="sms-bubble-text">${escapeHTML(message.text)}</p>
-      <span class="sms-bubble-time">${escapeHTML(formatClockTime(message.sentAt))}</span>
+      <span class="sms-bubble-time">${escapeHTML(formatClockTimeWithDate(message.sentAt))}</span>
     </li>
   `).join('');
 }

@@ -1077,6 +1077,11 @@
   <footer class="footer">
     <p class="slogan">Check-In • See Your Wait • Feel In Control</p>
     <p class="footer-note">PulseCheck demo - all data is saved only in this browser.</p>
+    <!-- Demo helper: clears everything saved in this browser and loads the
+         made-up sample data again. Kept small and quiet on purpose.
+         Behavior: initSampleDataResetLink() in js/app.js (data comes from
+         js/sample-data.js). Styles: .footer-reset-link in css/base.css. -->
+    <button type="button" id="reset-sample-data-btn" class="footer-reset-link">Reset to sample data</button>
   </footer>
 
   <!-- Each link opens the other area in this tab or in a new tab. -->
@@ -1103,6 +1108,8 @@
   <script src="js/views/survey.js"></script>
   <script src="js/views/dashboard.js"></script>
   <script src="js/views/accepted-insurance.js"></script>
+  <!-- Made-up demo data for a browser's first visit. Runs from app.js. -->
+  <script src="js/sample-data.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
